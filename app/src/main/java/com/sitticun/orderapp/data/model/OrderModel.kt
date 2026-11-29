@@ -157,4 +157,5 @@ data class CartItem(
 ) {
     val totalQty: Int get() = paidQty + freeQty
     val subtotal: Double get() = paidQty * product.price
+    val earnedPoints: Int get() = if (freeQty > 0) 0 else paidQty
 }
