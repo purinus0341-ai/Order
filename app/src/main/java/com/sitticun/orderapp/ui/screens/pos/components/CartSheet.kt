@@ -252,7 +252,7 @@ fun CartSheet(
                                 color = TextMuted
                             )
                             Text(
-                                text = "+${cartItems.sumOf { it.paidQty }} แต้ม",
+                                text = "+${cartItems.sumOf { it.earnedPoints }} แต้ม",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = StatusSuccess

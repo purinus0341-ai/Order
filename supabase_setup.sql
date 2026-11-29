@@ -2439,7 +2439,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $function$
 declare
   v_user_id uuid := auth.uid();
   v_role text;
@@ -2740,25 +2740,28 @@ begin
       v_qty * v_product_price
     );
 
-    insert into public.point_ledger (
-      id,
-      idempotency_key,
-      customer_id,
-      product_id,
-      delta,
-      reason,
-      order_id,
-      created_by
-    ) values (
-      v_order_id || ':ledger:sale:' || v_product_id::text,
-      p_idempotency_key || ':sale:' || v_product_id::text,
-      v_customer_id,
-      v_product_id,
-      v_qty,
-      'sale',
-      v_order_id,
-      v_user_id
-    );
+    -- Skip earned points for products given away on this order.
+    if not (v_product_id = any(v_seen_free)) then
+      insert into public.point_ledger (
+        id,
+        idempotency_key,
+        customer_id,
+        product_id,
+        delta,
+        reason,
+        order_id,
+        created_by
+      ) values (
+        v_order_id || ':ledger:sale:' || v_product_id::text,
+        p_idempotency_key || ':sale:' || v_product_id::text,
+        v_customer_id,
+        v_product_id,
+        v_qty,
+        'sale',
+        v_order_id,
+        v_user_id
+      );
+    end if;
   end loop;
 
   for v_use in select value from jsonb_array_elements(v_point_uses)
@@ -2838,7 +2841,7 @@ begin
     'idempotent_replay', false
   );
 end;
-$;
+$function$;
 
 revoke all on function public.commit_sale(jsonb, text, text) from public;
 grant execute on function public.commit_sale(jsonb, text, text) to authenticated;

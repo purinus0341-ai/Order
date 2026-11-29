@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Test notes migration
+      - name: Test database migrations
         run: |
           npm ci --prefix supabase/tests --ignore-scripts
           npm test --prefix supabase/tests
