@@ -443,7 +443,7 @@ class SupabaseClient internal constructor(
     suspend fun getStockSnapshots(): Result<List<StockSnapshot>> = withContext(Dispatchers.IO) {
         try {
             val response = executeWithRetry(
-                "/rest/v1/stock_snapshots?select=id,captured_at,note,source_device_id,created_by,stock_snapshot_items(id,snapshot_id,product_id,qty)&order=captured_at.desc"
+                "/rest/v1/stock_snapshots?select=id,captured_at,note,source_device_id,created_by,stock_snapshot_items(*)&order=captured_at.desc"
             )
             val resBody = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
@@ -465,7 +465,8 @@ class SupabaseClient internal constructor(
                         id = itemObj["id"]?.jsonPrimitive?.content.orEmpty(),
                         snapshotId = itemObj["snapshot_id"]?.jsonPrimitive?.contentOrNull ?: id,
                         productId = itemObj["product_id"]?.jsonPrimitive?.long ?: 0L,
-                        qty = itemObj["qty"]?.jsonPrimitive?.int ?: 0
+                        qty = itemObj["qty"]?.jsonPrimitive?.int ?: 0,
+                        systemQty = itemObj["system_qty"]?.jsonPrimitive?.intOrNull
                     )
                 }
                 StockSnapshot(

@@ -149,7 +149,8 @@ class OrderDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE
                 id TEXT PRIMARY KEY,
                 snapshot_id TEXT NOT NULL,
                 product_id INTEGER NOT NULL,
-                qty INTEGER NOT NULL
+                qty INTEGER NOT NULL,
+                system_qty INTEGER
             )
         """.trimIndent())
 
@@ -209,6 +210,7 @@ class OrderDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 10 && newVersion >= 10) db.execSQL("ALTER TABLE stock_snapshot_items ADD COLUMN system_qty INTEGER")
         if (oldVersion < 6) createPendingHeldTable(db)
         if (oldVersion < 5) createPendingNotesTable(db)
         else {
@@ -885,6 +887,7 @@ class OrderDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE
                     put("snapshot_id", snap.id)
                     put("product_id", item.productId)
                     put("qty", item.qty)
+                    put("system_qty", item.systemQty)
                 }
                 db.insertWithOnConflict("stock_snapshot_items", null, icv, SQLiteDatabase.CONFLICT_REPLACE)
             }
@@ -925,7 +928,8 @@ class OrderDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE
                         id = it.getString(it.getColumnIndexOrThrow("id")),
                         snapshotId = it.getString(it.getColumnIndexOrThrow("snapshot_id")),
                         productId = it.getLong(it.getColumnIndexOrThrow("product_id")),
-                        qty = it.getInt(it.getColumnIndexOrThrow("qty"))
+                        qty = it.getInt(it.getColumnIndexOrThrow("qty")),
+                        systemQty = it.getColumnIndexOrThrow("system_qty").let { index -> if (it.isNull(index)) null else it.getInt(index) }
                     )
                 )
             }
@@ -1259,7 +1263,7 @@ class OrderDatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE
 
     companion object {
         const val DATABASE_NAME = "order_app.db"
-        const val DATABASE_VERSION = 9
+        const val DATABASE_VERSION = 10
     }
 }
 

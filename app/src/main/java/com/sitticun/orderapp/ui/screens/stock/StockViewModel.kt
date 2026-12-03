@@ -100,7 +100,7 @@ class StockViewModel(
 
         viewModelScope.launch {
             _uiState.value = state.copy(isSaving = true, errorMessage = null)
-            val result = stockRepository.createSnapshot(counts, state.note)
+            val result = stockRepository.createSnapshot(counts, state.comparisons.associate { it.product.id to it.systemQty }, state.note)
             _uiState.value = _uiState.value.copy(isSaving = false)
 
             if (result.isSuccess) {

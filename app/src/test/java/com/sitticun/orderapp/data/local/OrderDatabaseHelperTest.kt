@@ -35,11 +35,17 @@ class OrderDatabaseHelperTest {
     )
 
     @Test fun migrationKeepsOfflineBillsAndOutbox() {
-        helper.saveHeldBill(bill("bill"))
-        helper.insertOutbox("commit_sale", "sale:1", "{}")
-        helper.onUpgrade(helper.writableDatabase, 2, OrderDatabaseHelper.DATABASE_VERSION)
-        assertEquals("bill", helper.getAllHeldBills().single().id)
-        assertEquals("sale:1", helper.getPendingOutbox().single().idempotencyKey)
+        val db = android.database.sqlite.SQLiteDatabase.create(null)
+        try {
+            db.execSQL("CREATE TABLE held_bills (id TEXT PRIMARY KEY)")
+            db.execSQL("INSERT INTO held_bills VALUES ('bill')")
+            db.execSQL("CREATE TABLE outbox (idempotency_key TEXT)")
+            db.execSQL("INSERT INTO outbox VALUES ('sale:1')")
+            db.execSQL("CREATE TABLE stock_snapshot_items (id TEXT PRIMARY KEY)")
+            helper.onUpgrade(db, 2, OrderDatabaseHelper.DATABASE_VERSION)
+            db.rawQuery("SELECT id FROM held_bills", null).use { assertTrue(it.moveToFirst()); assertEquals("bill", it.getString(0)) }
+            db.rawQuery("SELECT idempotency_key FROM outbox", null).use { assertTrue(it.moveToFirst()); assertEquals("sale:1", it.getString(0)) }
+        } finally { db.close() }
     }
 
     @Test fun syncInProgressIsRecoveredAfterRestart() {
@@ -130,5 +136,12 @@ class OrderDatabaseHelperTest {
         assertEquals(listOf("copy"), helper.getAllHeldBills().map { it.id })
         assertEquals(setOf("copy"), helper.pendingHeldBills().keys)
         assertEquals(3, helper.getAllHeldBills().single().payload.paidQty["1"] ?: -1)
+    }
+    @Test fun snapshotStoresActualAndSystemQuantities() {
+        val item = com.sitticun.orderapp.data.model.StockSnapshotItem(id = "i", productId = 1, qty = 6, systemQty = 9)
+        helper.saveStockSnapshot(com.sitticun.orderapp.data.model.StockSnapshot(id = "s", capturedAt = "2026-12-03T12:00:00Z", items = listOf(item)))
+        val restored = helper.getAllStockSnapshots().single().items.single()
+        assertEquals(6, restored.qty)
+        assertEquals(9, restored.systemQty ?: -1)
     }
 }
