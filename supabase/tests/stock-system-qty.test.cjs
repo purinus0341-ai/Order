@@ -20,7 +20,7 @@ async function setup(beforeMigration) {
   await db.exec(read('fixtures/legacy_create_stock_snapshot.sql'));
   try {
     if (beforeMigration) await beforeMigration(db);
-    await db.exec(read('../migrations/20261203154920_stock_snapshot_system_qty.sql'));
+    await db.exec(read('../migrations/20261203162809_stock_snapshot_system_qty.sql'));
   } catch (error) {
     await db.close();
     throw error;
