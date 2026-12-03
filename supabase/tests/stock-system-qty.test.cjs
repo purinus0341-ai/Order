@@ -5,7 +5,7 @@ const path = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 
 const read = p => fs.readFileSync(path.join(__dirname, p), 'utf8');
-async function setup() {
+async function setup(beforeMigration) {
   const db = new PGlite();
   await db.exec(`
     create role anon; create role authenticated;
@@ -18,7 +18,13 @@ async function setup() {
     create table public.stock_snapshot_items(id text primary key, snapshot_id text not null references public.stock_snapshots(id), product_id bigint not null, qty integer not null);
   `);
   await db.exec(read('fixtures/legacy_create_stock_snapshot.sql'));
-  await db.exec(read('../migrations/20261203154920_stock_snapshot_system_qty.sql'));
+  try {
+    if (beforeMigration) await beforeMigration(db);
+    await db.exec(read('../migrations/20261203154920_stock_snapshot_system_qty.sql'));
+  } catch (error) {
+    await db.close();
+    throw error;
+  }
   await db.exec("set role authenticated; set test.role = 'staff'");
   return db;
 }
@@ -53,4 +59,10 @@ test('inactive role and direct legacy RPC are blocked', async t => {
   await db.exec("set test.role = 'inactive'");
   await assert.rejects(run(db, payload('bad', {id:'i', product_id:1, qty:4}), 'bad-key'), /not_authorized/);
   await assert.rejects(db.query("select public.create_stock_snapshot_without_system_qty('{}'::jsonb, 'key')"), /permission denied/);
+});
+
+test('migration refuses an unexpected production function', async () => {
+  await assert.rejects(setup(async db => {
+    await db.exec("create or replace function public.create_stock_snapshot(p_snapshot jsonb, p_idempotency_key text) returns jsonb language sql as $$select '{}'::jsonb$$");
+  }), /Unexpected create_stock_snapshot definition/);
 });

@@ -1,3 +1,13 @@
+-- Stop rather than wrapping a different version of this production function.
+do $$
+begin
+  if to_regprocedure('public.create_stock_snapshot(jsonb,text)') is null or
+     md5(regexp_replace(pg_get_functiondef('public.create_stock_snapshot(jsonb,text)'::regprocedure), '[[:space:]]+', '', 'g')) <> '2d43488d45c63f3b0f6f0eff35708ea4' then
+    raise exception 'Unexpected create_stock_snapshot definition; review migration before applying';
+  end if;
+end;
+$$;
+
 -- Capture the system balance shown to the cashier along with each count.
 -- Existing snapshots remain NULL because their historical balance was not saved.
 alter table public.stock_snapshot_items
