@@ -8,7 +8,8 @@ data class StockSnapshotItem(
     val id: String,
     @SerialName("snapshot_id") val snapshotId: String? = null,
     @SerialName("product_id") val productId: Long,
-    val qty: Int
+    val qty: Int,
+    @SerialName("system_qty") val systemQty: Int? = null
 )
 
 @Serializable

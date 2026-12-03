@@ -343,7 +343,15 @@ fun StockScreen(
                                                 color = TextSecondary
                                             )
                                             Spacer(Modifier.width(12.dp))
-                                            Text(text = "${item.qty} ชิ้น", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                            Column(horizontalAlignment = Alignment.End) {
+                                                Text(text = "${item.qty} ชิ้น", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                                val diff = item.systemQty?.let { item.qty - it }
+                                                Text(
+                                                    text = if (diff == null) "ผลต่าง: ไม่มีข้อมูล" else "ผลต่าง: ${if (diff > 0) "+" else ""}$diff",
+                                                    fontSize = 11.sp,
+                                                    color = if (diff == null || diff == 0) TextSecondary else if (diff > 0) StatusSuccess else StatusDanger
+                                                )
+                                            }
                                         }
                                     }
                                 }
