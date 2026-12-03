@@ -39,6 +39,9 @@ fun PosScreen(
     val customers by viewModel.customers.collectAsState()
     val heldBills by viewModel.heldBills.collectAsState()
     val pendingHeldBills by viewModel.pendingHeldBills.collectAsState()
+    val quantitiesInCart = remember(state.cartItems) {
+        state.cartItems.associate { it.product.id to it.totalQty }
+    }
 
     val outboxItems by OrderApplication.instance.outboxRepository.outboxItems.collectAsState()
     val isSyncing by OrderApplication.instance.outboxRepository.isSyncing.collectAsState()
@@ -311,6 +314,7 @@ fun PosScreen(
                     Box(modifier = Modifier.weight(0.60f)) {
                         ProductGrid(
                             products = filteredProducts,
+                            quantitiesInCart = quantitiesInCart,
                             onProductClick = { viewModel.addToCart(it) }
                         )
                     }
@@ -344,6 +348,7 @@ fun PosScreen(
                 Box(modifier = Modifier.weight(1f)) {
                     ProductGrid(
                         products = filteredProducts,
+                        quantitiesInCart = quantitiesInCart,
                         onProductClick = { viewModel.addToCart(it) }
                     )
 

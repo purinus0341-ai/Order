@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,7 @@ import com.sitticun.orderapp.util.Formatters
 @Composable
 fun ProductGrid(
     products: List<Product>,
+    quantitiesInCart: Map<Long, Int>,
     onProductClick: (Product) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -70,15 +73,20 @@ fun ProductGrid(
             modifier = modifier.fillMaxSize()
         ) {
             items(products, key = { it.id }) { product ->
-                ProductCard(product = product, onClick = { onProductClick(product) })
+                ProductCard(
+                    product = product,
+                    quantityInCart = quantitiesInCart[product.id] ?: 0,
+                    onClick = { onProductClick(product) }
+                )
             }
         }
     }
 }
 
 @Composable
-fun ProductCard(
+private fun ProductCard(
     product: Product,
+    quantityInCart: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -92,7 +100,8 @@ fun ProductCard(
                 spotColor = Color.Black.copy(alpha = 0.06f)
             )
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
+            .semantics { stateDescription = "ในตะกร้า $quantityInCart ชิ้น" }
+            .clickable(onClickLabel = "เพิ่ม ${product.name} ลงตะกร้า", onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = CardWhite
     ) {
@@ -149,26 +158,42 @@ fun ProductCard(
             ) {
                 Text(
                     text = Formatters.formatCurrency(product.price),
+                    modifier = Modifier.weight(1f),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
                     letterSpacing = (-0.3).sp
                 )
 
-                // iOS Plus Circle Button
-                Box(
+                Spacer(Modifier.width(6.dp))
+
+                Row(
                     modifier = Modifier
-                        .size(30.dp)
+                        .heightIn(min = 30.dp)
                         .clip(CircleShape)
-                        .background(IosBlue),
-                    contentAlignment = Alignment.Center
+                        .background(if (quantityInCart > 0) IosBlueLight else Color.Transparent),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add to Cart",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    if (quantityInCart > 0) {
+                        Text(
+                            text = quantityInCart.toString(),
+                            modifier = Modifier.padding(horizontal = 7.dp),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = IosBlue
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.size(30.dp).clip(CircleShape).background(IosBlue),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
