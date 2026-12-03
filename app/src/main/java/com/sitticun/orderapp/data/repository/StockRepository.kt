@@ -80,6 +80,7 @@ class StockRepository(
 
     suspend fun createSnapshot(
         counts: Map<Long, Int>,
+        systemQuantities: Map<Long, Int>,
         note: String?
     ): Result<StockSnapshot> = withContext(Dispatchers.IO) {
         val deviceId = deviceIdProvider.getDeviceId()
@@ -93,7 +94,8 @@ class StockRepository(
                 id = "STKI-${UUID.randomUUID()}",
                 snapshotId = snapshotId,
                 productId = productId,
-                qty = qty
+                qty = qty,
+                systemQty = systemQuantities[productId]
             )
         }
 
