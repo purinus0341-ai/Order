@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.sitticun.orderapp.data.model.HeldBill
 import com.sitticun.orderapp.data.model.HeldBillPayload
+import com.sitticun.orderapp.data.model.StockSnapshot
+import com.sitticun.orderapp.data.model.StockSnapshotItem
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -137,11 +139,20 @@ class OrderDatabaseHelperTest {
         assertEquals(setOf("copy"), helper.pendingHeldBills().keys)
         assertEquals(3, helper.getAllHeldBills().single().payload.paidQty["1"] ?: -1)
     }
-    @Test fun snapshotStoresActualAndSystemQuantities() {
-        val item = com.sitticun.orderapp.data.model.StockSnapshotItem(id = "i", productId = 1, qty = 6, systemQty = 9)
-        helper.saveStockSnapshot(com.sitticun.orderapp.data.model.StockSnapshot(id = "s", capturedAt = "2026-12-03T12:00:00Z", items = listOf(item)))
+    @Test fun opensExistingVersionTenDatabaseAndKeepsOfflineData() {
+        val item = StockSnapshotItem(id = "i", productId = 1, qty = 6, systemQty = 9)
+        helper.saveStockSnapshot(StockSnapshot(id = "s", capturedAt = "2026-12-03T12:00:00Z", items = listOf(item)))
+        helper.saveHeldBill(bill("offline-bill", 3))
+        val pendingSaleId = helper.insertOutbox("commit_sale", "sale:1", "{}")
+
+        helper.writableDatabase.version = 10
+        helper.close()
+        helper = OrderDatabaseHelper(context)
+
         val restored = helper.getAllStockSnapshots().single().items.single()
         assertEquals(6, restored.qty)
         assertEquals(9, restored.systemQty ?: -1)
+        assertEquals(3, helper.getAllHeldBills().single().payload.paidQty["1"] ?: -1)
+        assertEquals(pendingSaleId, helper.getPendingOutbox().single().id)
     }
 }
