@@ -240,7 +240,9 @@ fun CartSheet(
                     }
 
                     // Earned points preview
-                    if (customer != null && cartItems.any { it.paidQty > 0 }) {
+                    if (customer != null && cartItems.none { it.pointsUsed > 0 } &&
+                        cartItems.any { it.paidQty > 0 }
+                    ) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
