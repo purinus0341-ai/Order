@@ -98,7 +98,7 @@ fun PointsEditorDialog(
                                 color = TextPrimary
                             )
                             Text(
-                                text = "ใช้แต้มเพื่อแลกของแถมตามหมวดสินค้า",
+                                text = "เมื่อแลกของแถม จะไม่สะสมแต้มทั้งบิล",
                                 fontSize = 11.sp,
                                 color = TextSecondary
                             )
