@@ -3008,8 +3008,12 @@ with check (public.current_app_role() in ('admin', 'staff'));
 -- leaving paid items, free items, redemptions and historical entries intact.
 do $migration$
 declare
-  definition text := pg_get_functiondef('public.commit_sale(jsonb,text,text)'::regprocedure);
-  credit text := $credit$insert into public.point_ledger (
+  definition text := replace(
+    pg_get_functiondef('public.commit_sale(jsonb,text,text)'::regprocedure),
+    E'\r\n',
+    E'\n'
+  );
+  credit text := replace($credit$insert into public.point_ledger (
       id,
       idempotency_key,
       customer_id,
@@ -3027,10 +3031,11 @@ declare
       'sale',
       v_order_id,
       v_user_id
-    );$credit$;
-  guarded_credit text := 'if jsonb_array_length(v_point_uses) = 0 then
-      ' || replace(credit, E'\n', E'\n  ') || '
-    end if;';
+    );$credit$, E'\r\n', E'\n');
+  guarded_credit text :=
+    'if jsonb_array_length(v_point_uses) = 0 then' || E'\n' ||
+    '      ' || replace(credit, E'\n', E'\n  ') || E'\n' ||
+    '    end if;';
 begin
   if position(guarded_credit in definition) > 0 then
     return;
